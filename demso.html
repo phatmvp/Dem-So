@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bảng số 1-64 (Có lưu trạng thái & Thống kê)</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background-color: #f3f4f6;
+        padding: 20px;
+      }
+
+      /* Bố cục lưới */
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 10px;
+        margin-bottom: 20px;
+        width: 100%;
+        max-width: 500px;
+      }
+      .cell {
+        background: white;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        aspect-ratio: 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 1.5rem;
+        font-weight: bold;
+        cursor: pointer;
+        user-select: none;
+        transition: all 0.2s;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+      .cell:hover {
+        background: #e5e7eb;
+      }
+      .cell.selected {
+        background: #4f46e5;
+        color: white;
+        transform: scale(1.05);
+        border-color: #4f46e5;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      }
+
+      /* Khu vực thống kê */
+      .stats-container {
+        display: flex;
+        gap: 10px;
+        width: 100%;
+        max-width: 500px;
+        margin-bottom: 20px;
+      }
+      .stat-box {
+        flex: 1;
+        background: white;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        padding: 10px;
+        text-align: center;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      }
+      .stat-title {
+        font-size: 0.85rem;
+        color: #6b7280;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 5px;
+      }
+      .stat-value {
+        font-size: 1.3rem;
+        font-weight: bold;
+        color: #1f2937;
+      }
+      .stat-value.blue {
+        color: #4f46e5;
+      }
+      .stat-value.green {
+        color: #10b981;
+      }
+
+      /* Nút điều khiển */
+      .controls {
+        display: flex;
+        justify-content: center;
+        width: 100%;
+        max-width: 500px;
+      }
+      button {
+        padding: 12px 24px;
+        font-size: 1rem;
+        font-weight: bold;
+        cursor: pointer;
+        background: #ef4444;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        transition: 0.2s;
+        box-shadow: 0 2px 4px rgba(239, 68, 68, 0.3);
+        width: 100%;
+      }
+      button:hover {
+        background: #dc2626;
+      }
+    </style>
+  </head>
+  <body>
+    <h2 style="color: #1f2937">Bảng Số Của Bạn</h2>
+
+    <div class="stats-container">
+      <div class="stat-box">
+        <div class="stat-title">Đã chọn</div>
+        <div class="stat-value blue" id="count">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-title">Chưa chọn</div>
+        <div class="stat-value" id="remaining">64</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-title">Tỷ lệ hoàn thành</div>
+        <div class="stat-value green" id="percentage">0%</div>
+      </div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+
+    <div class="controls">
+      <button id="reset">Làm mới toàn bộ bảng</button>
+    </div>
+
+    <script>
+      const grid = document.getElementById("grid");
+      const countDisplay = document.getElementById("count");
+      const remainingDisplay = document.getElementById("remaining");
+      const percentageDisplay = document.getElementById("percentage");
+      const resetBtn = document.getElementById("reset");
+
+      const TOTAL_CELLS = 64;
+
+      // Tải dữ liệu đã lưu
+      let selectedNumbers =
+        JSON.parse(localStorage.getItem("savedGrid64")) || [];
+
+      // Hàm cập nhật các con số thống kê
+      function updateStats() {
+        const selectedCount = selectedNumbers.length;
+        const remainingCount = TOTAL_CELLS - selectedCount;
+
+        // Tính phần trăm và làm tròn 1 chữ số thập phân (ví dụ: 12.5%)
+        let percent = (selectedCount / TOTAL_CELLS) * 100;
+        // Nếu là số nguyên thì không hiện dấu phẩy, nếu lẻ thì hiện 1 số sau dấu phẩy
+        percent = Number.isInteger(percent) ? percent : percent.toFixed(1);
+
+        countDisplay.textContent = selectedCount;
+        remainingDisplay.textContent = remainingCount;
+        percentageDisplay.textContent = percent + "%";
+      }
+
+      function saveState() {
+        localStorage.setItem("savedGrid64", JSON.stringify(selectedNumbers));
+      }
+
+      // Tạo 64 ô
+      for (let i = 1; i <= TOTAL_CELLS; i++) {
+        const div = document.createElement("div");
+        div.className = "cell";
+        div.textContent = i;
+
+        if (selectedNumbers.includes(i)) {
+          div.classList.add("selected");
+        }
+
+        div.addEventListener("click", () => {
+          div.classList.toggle("selected");
+          if (div.classList.contains("selected")) {
+            selectedNumbers.push(i);
+          } else {
+            selectedNumbers = selectedNumbers.filter((num) => num !== i);
+          }
+          updateStats();
+          saveState();
+        });
+
+        grid.appendChild(div);
+      }
+
+      // Gọi hàm cập nhật lần đầu khi vừa mở trang
+      updateStats();
+
+      // Xử lý nút Làm mới
+      resetBtn.addEventListener("click", () => {
+        if (confirm("Bạn có chắc chắn muốn xóa tất cả lựa chọn không?")) {
+          selectedNumbers = [];
+          document
+            .querySelectorAll(".cell")
+            .forEach((cell) => cell.classList.remove("selected"));
+          updateStats();
+          saveState();
+        }
+      });
+    </script>
+  </body>
+</html>
